@@ -1,18 +1,29 @@
 name: Node A
-on: [workflow_dispatch, schedule]
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 */5 * * *'
 jobs:
   run:
     runs-on: ubuntu-latest
     steps:
-    - run: |
-        sudo apt update && sudo apt install -y curl jq wget
+    - name: Run VPS
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y curl jq wget
         bash <(curl -Ls https://raw.githubusercontent.com/vaxilu/x-ui/master/install.sh)
         wget https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
         sudo dpkg -i cloudflared-linux-amd64.deb
-        cloudflared tunnel --url http://localhost:54321 &
+        cloudflared tunnel --url http://localhost:54321 > cloudflare.log 2>&1 &
         curl -s https://ngrok-agent.s3.amazonaws.com/ngrok.asc | sudo tee /etc/apt/trusted.gpg.d/ngrok.asc >/dev/null
-        echo 'deb https://ngrok-agent.s3.amazonaws.com buster main' | sudo tee /etc/apt/sources.list.d/ngrok.list
-        sudo apt update && sudo apt install ngrok
-        ngrok config add-authtoken 3FXJ8Dj5E6KKe6TP0vOODmLTKyu_7Amq4GgryoAzLdKvCYttF
-        ngrok tcp 443 --region eu &
+        echo "deb https://ngrok-agent.s3.amazonaws.com buster main" | sudo tee /etc/apt/sources.list.d/ngrok.list
+        sudo apt-get update && sudo apt-get install -y ngrok
+        ngrok config add-authtoken ${{ secrets.NGROK_AUTH_TOKEN }}
+        ngrok tcp 443 --region eu > ngrok.log 2>&1 &
+        echo "=========================================="
+        echo "الانتظار لمدة 30 ثانية لتشغيل الأنفاق..."
+        sleep 30
+        echo "رابط لوحة X-UI (Cloudflare):"
+        grep -o 'https://[-0-9a-z]*\.trycloudflare.com' cloudflare.log || echo "جاري استخراج الرابط..."
+        echo "=========================================="
         sleep 19800
