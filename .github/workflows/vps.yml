@@ -1,0 +1,18 @@
+name: Node A
+on: [workflow_dispatch, schedule]
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+    - run: |
+        sudo apt update && sudo apt install -y curl jq wget
+        bash <(curl -Ls https://raw.githubusercontent.com/vaxilu/x-ui/master/install.sh)
+        wget https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+        sudo dpkg -i cloudflared-linux-amd64.deb
+        cloudflared tunnel --url http://localhost:54321 &
+        curl -s https://ngrok-agent.s3.amazonaws.com/ngrok.asc | sudo tee /etc/apt/trusted.gpg.d/ngrok.asc >/dev/null
+        echo 'deb https://ngrok-agent.s3.amazonaws.com buster main' | sudo tee /etc/apt/sources.list.d/ngrok.list
+        sudo apt update && sudo apt install ngrok
+        ngrok config add-authtoken 3FXJ8Dj5E6KKe6TP0vOODmLTKyu_7Amq4GgryoAzLdKvCYttF
+        ngrok tcp 443 --region eu &
+        sleep 19800
